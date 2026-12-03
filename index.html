@@ -4299,6 +4299,17 @@ function mesReferenciaNovoPedido(){
   const ref = new Date(d.getFullYear(), d.getMonth() + 1, 1);
   return `${ref.getFullYear()}-${String(ref.getMonth()+1).padStart(2,'0')}-01`;
 }
+// Mês/ano escolhidos no formulário do pedido (padrão: mês seguinte, mas editável)
+function dataPedidoDoForm(){
+  const m = document.getElementById('pedMes'), a = document.getElementById('pedAno');
+  if (!m || !a) return null;
+  return `${a.value}-${String((parseInt(m.value)||0)+1).padStart(2,'0')}-01`;
+}
+function anosPedido(anoSel){
+  const y = new Date().getFullYear();
+  const anos = new Set([y-1, y, y+1, y+2, anoSel]);
+  return [...anos].sort((a,b)=>a-b);
+}
 function isoToBR(iso){
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso||''));
   return m ? `${m[3]}/${m[2]}/${m[1]}` : '—';
@@ -6994,8 +7005,15 @@ function abrirNovoPedido(editId) {
     <div class="panel" style="max-width:920px">
       <div class="form-row-2">
         <div>
-          <label class="fld-label">Pedido para o mês de</label>
-          <div class="fld fld-fixo" title="O pedido é sempre para o mês seguinte"><i data-lucide="calendar"></i><b>${MES_NOME[isoToMesIdx(dataPedido)]} / ${isoToAno(dataPedido)}</b><span>· feito em ${feitoEm}</span></div>
+          <label class="fld-label">Pedido para o mês de <span class="muted" style="font-weight:400">· feito em ${feitoEm}</span></label>
+          <div style="display:flex;gap:8px">
+            <select id="pedMes" class="fld" style="flex:2" aria-label="Mês do pedido">
+              ${MES_NOME.map((n,i)=>`<option value="${i}" ${i===isoToMesIdx(dataPedido)?'selected':''}>${n}</option>`).join('')}
+            </select>
+            <select id="pedAno" class="fld" style="flex:1" aria-label="Ano do pedido">
+              ${anosPedido(isoToAno(dataPedido)).map(a=>`<option value="${a}" ${a===isoToAno(dataPedido)?'selected':''}>${a}</option>`).join('')}
+            </select>
+          </div>
         </div>
         <div>
           <label class="fld-label">Quem está solicitando</label>
@@ -7147,7 +7165,7 @@ async function salvarPedido(editId, confirmado) {
 
   // Novo pedido = mês de referência automático (dia 1º do mês). A data real fica em criadoEm.
   const pedidoOriginal = editId ? state.pedidos.find(x => x.id === editId) : null;
-  const data = pedidoOriginal?.data || mesReferenciaNovoPedido();
+  const data = dataPedidoDoForm() || pedidoOriginal?.data || mesReferenciaNovoPedido();
   const mesIdx = isoToMesIdx(data);
 
   // Pedido novo: confirma o mês antes de enviar
@@ -7161,7 +7179,7 @@ async function salvarPedido(editId, confirmado) {
           <div class="conf-mes-val">${MES_NOME[mesIdx]} / ${isoToAno(data)}</div>
           <div class="conf-mes-sub">Feito em ${isoToBR(hojeISO())} · ${itens.length} produto(s) · ${totalUn} unidade(s)</div>
         </div>
-        <p style="font-size:13px;color:var(--ink-300);margin-top:12px;line-height:1.5">Os pedidos são sempre para o mês seguinte. Confira e confirme para enviar à Diretoria.</p>`,
+        <p style="font-size:13px;color:var(--ink-300);margin-top:12px;line-height:1.5">Confira o mês e o ano e confirme para enviar à Diretoria.</p>`,
       actions: `
         <button class="btn ghost" onclick="closeModal()">Voltar e revisar</button>
         <button class="btn gold" onclick="closeModal();salvarPedido(null, true)"><i data-lucide="send"></i>Confirmar e enviar</button>`
